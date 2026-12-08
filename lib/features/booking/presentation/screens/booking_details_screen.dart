@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:parent_app/app/routes.dart';
 import 'package:parent_app/features/home/data/models/driver_model.dart';
+import 'package:parent_app/core/network/api_client.dart';
+import 'package:parent_app/core/utils/date_format.dart';
+import 'package:parent_app/core/widgets/async_view.dart';
+import 'package:parent_app/features/booking/data/bookings_repository.dart';
+import 'package:parent_app/features/children/data/children_repository.dart';
+import 'package:parent_app/features/children/data/models/child_model.dart';
 
 class BookingDetailsScreen extends StatefulWidget {
   const BookingDetailsScreen({super.key});
@@ -21,7 +27,26 @@ class _BookingDetailsScreenState
   final TextEditingController notesController =
       TextEditingController();
 
-  String selectedChild = "Ahmed";
+  final bookingsRepository = BookingsRepository();
+
+  final childrenRepository = ChildrenRepository();
+
+  late Future<List<ChildModel>> childrenFuture;
+
+  String? selectedChildId;
+
+  DateTime? pickedDate;
+
+  TimeOfDay? pickedTime;
+
+  bool loading = false;
+
+
+  @override
+  void initState() {
+    super.initState();
+    childrenFuture = childrenRepository.getChildren();
+  }
   String selectedDate = "Choose Date";
   String selectedTime = "Choose Time";
 
@@ -32,6 +57,55 @@ class _BookingDetailsScreenState
     notesController.dispose();
     super.dispose();
   }
+
+  Future<void> confirmBooking(DriverModel driver) async {
+
+    if (selectedChildId == null ||
+        pickupController.text.trim().isEmpty ||
+        destinationController.text.trim().isEmpty ||
+        pickedDate == null ||
+        pickedTime == null) {
+      showMessage(context, "Please complete all required fields.");
+      return;
+    }
+
+    final time =
+        "${pickedTime!.hour.toString().padLeft(2, '0')}:${pickedTime!.minute.toString().padLeft(2, '0')}";
+
+    setState(() => loading = true);
+
+    try {
+
+      final booking = await bookingsRepository.createBooking(
+        driverId: driver.id,
+        childId: selectedChildId!,
+        pickupAddress: pickupController.text,
+        destination: destinationController.text,
+        date: toApiDate(pickedDate!),
+        time: time,
+        notes: notesController.text,
+      );
+
+      if (!mounted) return;
+
+      Navigator.pushReplacementNamed(
+        context,
+        AppRoutes.bookingSuccess,
+        arguments: booking,
+      );
+
+    } on ApiException catch (e) {
+
+      if (mounted) showMessage(context, e.message);
+
+    } finally {
+
+      if (mounted) setState(() => loading = false);
+
+    }
+
+  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -135,36 +209,47 @@ class _BookingDetailsScreenState
 
             const SizedBox(height: 8),
 
-            DropdownButtonFormField<String>(
-              initialValue: selectedChild,
-
-              decoration: InputDecoration(
-                filled: true,
-                fillColor: Colors.white,
-                border: OutlineInputBorder(
-                  borderRadius:
-                      BorderRadius.circular(15),
-                ),
-              ),
-
-              items: const [
-
-                DropdownMenuItem(
-                  value: "Ahmed",
-                  child: Text("Ahmed"),
-                ),
-
-                DropdownMenuItem(
-                  value: "Sara",
-                  child: Text("Sara"),
-                ),
-
-              ],
-
-              onChanged: (value) {
-                setState(() {
-                  selectedChild = value!;
-                });
+            FutureBuilder<List<ChildModel>>(
+              future: childrenFuture,
+              builder: (context, snapshot) {
+                return AsyncView<List<ChildModel>>(
+                  snapshot: snapshot,
+                  onRetry: () => setState(() {
+                    childrenFuture = childrenRepository.getChildren();
+                  }),
+                  builder: (children) {
+                    if (children.isEmpty) {
+                      return const Text(
+                        "Add a child first (Children tab).",
+                        style: TextStyle(color: Colors.red),
+                      );
+                    }
+                    selectedChildId ??= children.first.id;
+                    return DropdownButtonFormField<String>(
+                      initialValue: selectedChildId,
+                      decoration: InputDecoration(
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                      ),
+                      items: children
+                          .map(
+                            (child) => DropdownMenuItem(
+                              value: child.id,
+                              child: Text(child.name),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        setState(() {
+                          selectedChildId = value;
+                        });
+                      },
+                    );
+                  },
+                );
               },
             ),
 
@@ -233,6 +318,7 @@ class _BookingDetailsScreenState
 
                       if (date != null) {
                         setState(() {
+                          pickedDate = date;
                           selectedDate =
                               "${date.day}/${date.month}/${date.year}";
                         });
@@ -276,6 +362,7 @@ class _BookingDetailsScreenState
 
                       if (time != null) {
                         setState(() {
+                          pickedTime = time;
                           selectedTime =
                               time.format(context);
                         });
@@ -318,32 +405,9 @@ class _BookingDetailsScreenState
                         BorderRadius.circular(15),
                   ),
                 ),
-                onPressed: () {
-
-                  if (pickupController.text.isEmpty ||
-                      destinationController.text.isEmpty ||
-                      selectedDate == "Choose Date" ||
-                      selectedTime == "Choose Time") {
-
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          "Please complete all required fields.",
-                        ),
-                      ),
-                    );
-
-                    return;
-                  }
-
-                  Navigator.pushNamed(
-                    context,
-                    AppRoutes.bookingSuccess,
-                  );
-                },
-                child: const Text(
-                  "Confirm Booking",
+                onPressed: loading ? null : () => confirmBooking(driver),
+                child: Text(
+                  loading ? "Sending..." : "Confirm Booking",
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 18,

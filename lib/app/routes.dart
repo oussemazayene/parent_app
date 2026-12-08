@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../features/auth/presentation/screens/splash_screen.dart';
+
 import '../features/auth/presentation/screens/login_screen.dart';
 
 import '../features/auth/presentation/screens/register_screen.dart';
@@ -39,6 +41,8 @@ import '../features/tracking/presentation/screens/tracking_screen.dart';
 
 
 class AppRoutes {
+
+  static const String splash = "/";
 
 
   static const String login = "/login";
@@ -86,6 +90,8 @@ class AppRoutes {
 
 
   static Map<String, WidgetBuilder> routes = {
+
+    splash:(context)=>const SplashScreen(),
 
 
     login:(context)=>const LoginScreen(),

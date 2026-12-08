@@ -1,8 +1,45 @@
 import 'package:flutter/material.dart';
 import 'package:parent_app/app/routes.dart';
+import 'package:parent_app/core/widgets/async_view.dart';
+import 'package:parent_app/features/auth/presentation/logout.dart';
+import 'package:parent_app/features/children/data/children_repository.dart';
+import 'package:parent_app/features/profile/data/models/user_model.dart';
+import 'package:parent_app/features/profile/data/profile_repository.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+
+  final profileRepository = ProfileRepository();
+  final childrenRepository = ChildrenRepository();
+
+  late Future<UserModel> userFuture;
+  int? childrenCount;
+
+  @override
+  void initState() {
+    super.initState();
+    userFuture = profileRepository.getMe();
+    loadChildrenCount();
+  }
+
+  void reload() {
+    setState(() {
+      userFuture = profileRepository.getMe();
+    });
+    loadChildrenCount();
+  }
+
+  void loadChildrenCount() {
+    childrenRepository.getChildren().then((children) {
+      if (mounted) setState(() => childrenCount = children.length);
+    }).catchError((_) {});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +59,12 @@ class ProfileScreen extends StatelessWidget {
         ),
       ),
 
-      body: SingleChildScrollView(
+      body: FutureBuilder<UserModel>(
+        future: userFuture,
+        builder: (context, snapshot) => AsyncView<UserModel>(
+          snapshot: snapshot,
+          onRetry: reload,
+          builder: (user) => SingleChildScrollView(
         padding: const EdgeInsets.all(20),
 
         child: Column(
@@ -40,8 +82,8 @@ class ProfileScreen extends StatelessWidget {
 
             const SizedBox(height: 20),
 
-            const Text(
-              "Parent Name",
+            Text(
+              user.fullName,
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
@@ -51,8 +93,8 @@ class ProfileScreen extends StatelessWidget {
 
             const SizedBox(height: 8),
 
-            const Text(
-              "parent@email.com",
+            Text(
+              user.email,
               style: TextStyle(
                 color: Colors.grey,
                 fontSize: 16,
@@ -64,19 +106,19 @@ class ProfileScreen extends StatelessWidget {
             profileTile(
               Icons.phone,
               "Phone",
-              "+216 99 999 999",
+              user.phone.isEmpty ? "-" : user.phone,
             ),
 
             profileTile(
               Icons.location_on,
               "City",
-              "Tunis",
+              user.city.isEmpty ? "-" : user.city,
             ),
 
             profileTile(
               Icons.child_care,
               "Children",
-              "2 Children",
+              childrenCount == null ? "..." : "$childrenCount ${childrenCount == 1 ? "Child" : "Children"}",
             ),
 
             const SizedBox(height: 35),
@@ -95,7 +137,10 @@ class ProfileScreen extends StatelessWidget {
                   Navigator.pushNamed(
                     context,
                     AppRoutes.editProfile,
-                  );
+                    arguments: user,
+                  ).then((changed) {
+                    if (changed == true && mounted) reload();
+                  });
                 },
                 icon: const Icon(
                   Icons.edit,
@@ -158,7 +203,7 @@ class ProfileScreen extends StatelessWidget {
                   ),
                 ),
                 onPressed: () {
-                  // TODO: Logout
+                  logout(context);
                 },
                 icon: const Icon(
                   Icons.logout,
@@ -173,9 +218,10 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
             ),
-
             const SizedBox(height: 20),
           ],
+        ),
+      ),
         ),
       ),
     );

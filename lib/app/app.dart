@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:parent_app/app/routes.dart';
 import 'package:parent_app/app/theme.dart';
 
+/// Lets non-widget code (e.g. the API client) navigate.
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 class ParentApp extends StatelessWidget {
 
@@ -13,13 +15,15 @@ class ParentApp extends StatelessWidget {
 
     return MaterialApp(
 
+      navigatorKey: navigatorKey,
+
       debugShowCheckedModeBanner: false,
 
-      title: 'Parent App',
+      title: 'EduRide',
 
       theme: AppTheme.lightTheme,
 
-      initialRoute: AppRoutes.login,
+      initialRoute: AppRoutes.splash,
 
       routes: AppRoutes.routes,
 

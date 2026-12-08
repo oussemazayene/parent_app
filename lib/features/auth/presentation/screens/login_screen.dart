@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:parent_app/app/routes.dart';
 import 'package:parent_app/core/widgets/custom_button.dart';
 import 'package:parent_app/core/widgets/custom_text_field.dart';
+import 'package:parent_app/core/network/api_client.dart';
+import 'package:parent_app/core/widgets/async_view.dart';
+import 'package:parent_app/features/auth/data/auth_repository.dart';
 
 
 class LoginScreen extends StatefulWidget {
@@ -26,6 +29,54 @@ class _LoginScreenState extends State<LoginScreen> {
 
   final passwordController = TextEditingController();
 
+  final authRepository = AuthRepository();
+
+  bool loading = false;
+
+
+  @override
+  void dispose() {
+    emailController.dispose();
+    passwordController.dispose();
+    super.dispose();
+  }
+
+
+  Future<void> login() async {
+
+    if (emailController.text.trim().isEmpty || passwordController.text.isEmpty) {
+      showMessage(context, "Please enter your email and password");
+      return;
+    }
+
+    setState(() => loading = true);
+
+    try {
+
+      await authRepository.login(
+        email: emailController.text,
+        password: passwordController.text,
+      );
+
+      if (!mounted) return;
+
+      Navigator.pushReplacementNamed(
+        context,
+        AppRoutes.home,
+      );
+
+    } on ApiException catch (e) {
+
+      if (mounted) showMessage(context, e.message);
+
+    } finally {
+
+      if (mounted) setState(() => loading = false);
+
+    }
+
+  }
+
 
 
   @override
@@ -37,7 +88,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
       body: SafeArea(
 
-
+        // Scrollable so the keyboard never hides the Login button.
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+          child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: IntrinsicHeight(
         child: Padding(
 
           padding: const EdgeInsets.all(25),
@@ -225,15 +281,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
 
               CustomButton(
-                text: "Login",
-                onPressed: (){
-
-                  Navigator.pushReplacementNamed(
-                    context,
-                    AppRoutes.home,
-                  );
-
-                },
+                text: loading ? "Logging in..." : "Login",
+                onPressed: loading ? null : login,
               ),
 
 
@@ -288,12 +337,12 @@ class _LoginScreenState extends State<LoginScreen> {
             ],
 
           ),
-
         ),
-
+          ),
+          ),
+          ),
+        ),
       ),
-
     );
-
   }
 }

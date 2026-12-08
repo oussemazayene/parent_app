@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:parent_app/features/auth/presentation/logout.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -62,7 +63,7 @@ class SettingsScreen extends StatelessWidget {
               backgroundColor: Colors.red,
               minimumSize: const Size(double.infinity, 55),
             ),
-            onPressed: () {},
+            onPressed: () => logout(context),
             icon: const Icon(
               Icons.logout,
               color: Colors.white,

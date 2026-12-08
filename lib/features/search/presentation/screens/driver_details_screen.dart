@@ -168,6 +168,27 @@ class DriverDetailsScreen extends StatelessWidget {
 
             ),
 
+            TextButton(
+
+              onPressed:(){
+
+                Navigator.pushNamed(
+                  context,
+                  AppRoutes.driverReviews,
+                  arguments: driver,
+                );
+
+              },
+
+              child:Text(
+                "See ${driver.reviewsCount} reviews",
+                style:const TextStyle(
+                  color:Color(0xff8B7565),
+                ),
+              ),
+
+            ),
+
 
 
             const SizedBox(height:30),
@@ -218,6 +239,12 @@ class DriverDetailsScreen extends StatelessWidget {
 
               driver.city,
 
+            ),
+
+            infoCard(
+              Icons.access_time,
+              "Working Hours",
+              driver.availableTime,
             ),
 
 

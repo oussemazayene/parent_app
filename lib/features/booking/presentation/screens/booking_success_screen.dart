@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:parent_app/app/routes.dart';
+import 'package:parent_app/features/booking/data/models/booking_model.dart';
 
 class BookingSuccessScreen extends StatelessWidget {
   const BookingSuccessScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+
+    final booking =
+        ModalRoute.of(context)?.settings.arguments as BookingModel?;
+
     return Scaffold(
       backgroundColor: const Color(0xffF8F3ED),
 
@@ -31,7 +36,7 @@ class BookingSuccessScreen extends StatelessWidget {
               const SizedBox(height: 35),
 
               const Text(
-                "Booking Confirmed!",
+                "Booking Sent!",
                 style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
@@ -59,37 +64,40 @@ class BookingSuccessScreen extends StatelessWidget {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Column(
+                child: Column(
                   children: [
-
                     ListTile(
-                      leading: Icon(Icons.person),
-                      title: Text("Driver"),
-                      subtitle: Text("Ahmed Ben Ali"),
+                      leading: const Icon(Icons.person),
+                      title: const Text("Driver"),
+                      subtitle: Text(booking?.driverName ?? "-"),
                     ),
-
-                    Divider(),
-
+                    const Divider(),
                     ListTile(
-                      leading: Icon(Icons.calendar_today),
-                      title: Text("Date"),
-                      subtitle: Text("15 July 2025"),
+                      leading: const Icon(Icons.child_care),
+                      title: const Text("Child"),
+                      subtitle: Text(booking?.childName ?? "-"),
                     ),
-
-                    Divider(),
-
+                    const Divider(),
                     ListTile(
-                      leading: Icon(Icons.access_time),
-                      title: Text("Time"),
-                      subtitle: Text("07:30"),
+                      leading: const Icon(Icons.calendar_today),
+                      title: const Text("Date"),
+                      subtitle: Text(booking?.date ?? "-"),
                     ),
-
-                    Divider(),
-
+                    const Divider(),
                     ListTile(
-                      leading: Icon(Icons.attach_money),
-                      title: Text("Price"),
-                      subtitle: Text("20 DT / Trip"),
+                      leading: const Icon(Icons.access_time),
+                      title: const Text("Time"),
+                      subtitle: Text(booking?.time ?? "-"),
+                    ),
+                    const Divider(),
+                    ListTile(
+                      leading: const Icon(Icons.attach_money),
+                      title: const Text("Price"),
+                      subtitle: Text(
+                        booking == null
+                            ? "-"
+                            : "${booking.pricePerTrip.toStringAsFixed(0)} DT / Trip",
+                      ),
                     ),
                   ],
                 ),
@@ -108,10 +116,11 @@ class BookingSuccessScreen extends StatelessWidget {
                     ),
                   ),
                   onPressed: () {
+                    // Keep the home screen underneath so "back" still works.
                     Navigator.pushNamedAndRemoveUntil(
                       context,
-                      AppRoutes.booking, // Change to AppRoutes.bookings if that's your route name
-                      (route) => false,
+                      AppRoutes.booking,
+                      ModalRoute.withName(AppRoutes.home),
                     );
                   },
                   child: const Text(
@@ -140,6 +149,7 @@ class BookingSuccessScreen extends StatelessWidget {
                     Navigator.pushNamed(
                       context,
                       AppRoutes.tracking,
+                      arguments: booking,
                     );
                   },
                   icon: const Icon(

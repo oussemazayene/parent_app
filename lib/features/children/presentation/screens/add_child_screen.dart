@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:parent_app/core/network/api_client.dart';
+import 'package:parent_app/core/widgets/async_view.dart';
+import 'package:parent_app/features/children/data/children_repository.dart';
 
 
 class AddChildScreen extends StatefulWidget {
@@ -23,6 +26,62 @@ class _AddChildScreenState extends State<AddChildScreen> {
   final schoolController = TextEditingController();
 
   final gradeController = TextEditingController();
+
+  final childrenRepository = ChildrenRepository();
+
+  bool loading = false;
+
+
+  @override
+  void dispose() {
+    nameController.dispose();
+    ageController.dispose();
+    schoolController.dispose();
+    gradeController.dispose();
+    super.dispose();
+  }
+
+
+  Future<void> save() async {
+
+    final age = int.tryParse(ageController.text.trim());
+
+    if (nameController.text.trim().isEmpty ||
+        schoolController.text.trim().isEmpty ||
+        gradeController.text.trim().isEmpty ||
+        age == null) {
+      showMessage(context, "Please fill all fields (age must be a number)");
+      return;
+    }
+
+    setState(() => loading = true);
+
+    try {
+
+      await childrenRepository.addChild(
+        name: nameController.text,
+        age: age,
+        school: schoolController.text,
+        grade: gradeController.text,
+      );
+
+      if (!mounted) return;
+
+      showMessage(context, "Child added successfully");
+
+      Navigator.pop(context, true);
+
+    } on ApiException catch (e) {
+
+      if (mounted) showMessage(context, e.message);
+
+    } finally {
+
+      if (mounted) setState(() => loading = false);
+
+    }
+
+  }
 
 
 
@@ -190,33 +249,11 @@ class _AddChildScreenState extends State<AddChildScreen> {
                 ),
 
 
-                onPressed:(){
+                onPressed: loading ? null : save,
 
+                child:Text(
 
-                  ScaffoldMessenger.of(context)
-                  .showSnackBar(
-
-                    const SnackBar(
-
-                      content:
-                      Text(
-                        "Child added successfully"
-                      ),
-
-                    ),
-
-                  );
-
-
-                  Navigator.pop(context);
-
-
-                },
-
-
-                child:const Text(
-
-                  "Save Child",
+                  loading ? "Saving..." : "Save Child",
 
                   style:TextStyle(
 

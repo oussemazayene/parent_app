@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:parent_app/core/network/api_client.dart';
+import 'package:parent_app/core/widgets/async_view.dart';
+import 'package:parent_app/features/profile/data/models/user_model.dart';
+import 'package:parent_app/features/profile/data/profile_repository.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -8,17 +12,76 @@ class EditProfileScreen extends StatefulWidget {
 }
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
-  final TextEditingController nameController =
-      TextEditingController(text: "Parent Name");
+  final TextEditingController nameController = TextEditingController();
 
-  final TextEditingController emailController =
-      TextEditingController(text: "parent@email.com");
+  final TextEditingController emailController = TextEditingController();
 
-  final TextEditingController phoneController =
-      TextEditingController(text: "+216 99 999 999");
+  final TextEditingController phoneController = TextEditingController();
 
-  final TextEditingController cityController =
-      TextEditingController(text: "Tunis");
+  final TextEditingController cityController = TextEditingController();
+
+  final profileRepository = ProfileRepository();
+
+  bool loaded = false;
+
+  bool loading = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (loaded) return;
+    loaded = true;
+    // The profile screen passes the current user.
+    final user = ModalRoute.of(context)?.settings.arguments as UserModel?;
+    if (user != null) {
+      fill(user);
+    } else {
+      profileRepository.getMe().then((u) {
+        if (mounted) fill(u);
+      }).catchError((_) {});
+    }
+  }
+
+  void fill(UserModel user) {
+    nameController.text = user.fullName;
+    emailController.text = user.email;
+    phoneController.text = user.phone;
+    cityController.text = user.city;
+  }
+
+  @override
+  void dispose() {
+    nameController.dispose();
+    emailController.dispose();
+    phoneController.dispose();
+    cityController.dispose();
+    super.dispose();
+  }
+
+  Future<void> save() async {
+    if (nameController.text.trim().isEmpty || !emailController.text.contains('@')) {
+      showMessage(context, "Please enter your name and a valid email");
+      return;
+    }
+
+    setState(() => loading = true);
+
+    try {
+      await profileRepository.update(
+        fullName: nameController.text,
+        email: emailController.text,
+        phone: phoneController.text,
+        city: cityController.text,
+      );
+      if (!mounted) return;
+      showMessage(context, "Profile updated successfully");
+      Navigator.pop(context, true);
+    } on ApiException catch (e) {
+      if (mounted) showMessage(context, e.message);
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -97,17 +160,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xffBFA58A),
                 ),
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text("Profile updated successfully"),
-                    ),
-                  );
-
-                  Navigator.pop(context);
-                },
-                child: const Text(
-                  "Save Changes",
+                onPressed: loading ? null : save,
+                child: Text(
+                  loading ? "Saving..." : "Save Changes",
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 18,

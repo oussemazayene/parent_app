@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:parent_app/core/network/api_client.dart';
+import 'package:parent_app/core/widgets/async_view.dart';
+import 'package:parent_app/features/children/data/children_repository.dart';
 import 'package:parent_app/features/children/data/models/child_model.dart';
 
 
@@ -28,6 +31,107 @@ class _EditChildScreenState extends State<EditChildScreen> {
   late TextEditingController ageController;
   late TextEditingController schoolController;
   late TextEditingController gradeController;
+
+  final childrenRepository = ChildrenRepository();
+
+  bool loading = false;
+
+
+  @override
+  void dispose() {
+    nameController.dispose();
+    ageController.dispose();
+    schoolController.dispose();
+    gradeController.dispose();
+    super.dispose();
+  }
+
+
+  Future<void> save() async {
+
+    final age = int.tryParse(ageController.text.trim());
+
+    if (nameController.text.trim().isEmpty ||
+        schoolController.text.trim().isEmpty ||
+        gradeController.text.trim().isEmpty ||
+        age == null) {
+      showMessage(context, "Please fill all fields (age must be a number)");
+      return;
+    }
+
+    setState(() => loading = true);
+
+    try {
+
+      await childrenRepository.updateChild(
+        id: widget.child.id,
+        name: nameController.text,
+        age: age,
+        school: schoolController.text,
+        grade: gradeController.text,
+      );
+
+      if (!mounted) return;
+
+      showMessage(context, "Child updated successfully");
+
+      Navigator.pop(context, true);
+
+    } on ApiException catch (e) {
+
+      if (mounted) showMessage(context, e.message);
+
+    } finally {
+
+      if (mounted) setState(() => loading = false);
+
+    }
+
+  }
+
+
+  Future<void> delete() async {
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text("Remove ${widget.child.name}?"),
+        content: const Text("This child will be removed from your account."),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text("Cancel"),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text(
+              "Remove",
+              style: TextStyle(color: Colors.red),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true || !mounted) return;
+
+    try {
+
+      await childrenRepository.deleteChild(widget.child.id);
+
+      if (!mounted) return;
+
+      showMessage(context, "Child removed");
+
+      Navigator.pop(context, true);
+
+    } on ApiException catch (e) {
+
+      if (mounted) showMessage(context, e.message);
+
+    }
+
+  }
 
 
 
@@ -93,6 +197,13 @@ class _EditChildScreenState extends State<EditChildScreen> {
 
         ),
 
+        actions: [
+          IconButton(
+            tooltip: "Remove child",
+            icon: const Icon(Icons.delete_outline, color: Colors.red),
+            onPressed: delete,
+          ),
+        ],
         iconTheme: const IconThemeData(
 
           color: Color(0xff6F5848),
@@ -205,33 +316,11 @@ class _EditChildScreenState extends State<EditChildScreen> {
 
 
 
-                onPressed:(){
+                onPressed: loading ? null : save,
 
+                child:Text(
 
-                  ScaffoldMessenger.of(context)
-                  .showSnackBar(
-
-                    const SnackBar(
-
-                      content:
-                      Text(
-                        "Child updated successfully"
-                      ),
-
-                    ),
-
-                  );
-
-
-                  Navigator.pop(context);
-
-
-                },
-
-
-                child:const Text(
-
-                  "Save Changes",
+                  loading ? "Saving..." : "Save Changes",
 
                   style:TextStyle(
 

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:parent_app/app/routes.dart';
+import 'package:parent_app/core/storage/session_storage.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -17,11 +18,15 @@ class _SplashScreenState extends State<SplashScreen> {
     super.initState();
 
     Timer(
-      const Duration(seconds: 3),
+      const Duration(seconds: 2),
       () {
+        if (!mounted) return;
+        // Skip the login screen when a token is already saved.
         Navigator.pushReplacementNamed(
           context,
-          AppRoutes.login,
+          SessionStorage.instance.isLoggedIn
+              ? AppRoutes.home
+              : AppRoutes.login,
         );
       },
     );

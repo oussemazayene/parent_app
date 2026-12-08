@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:parent_app/app/routes.dart';
+import 'package:parent_app/core/network/api_client.dart';
+import 'package:parent_app/core/widgets/async_view.dart';
+import 'package:parent_app/features/auth/data/auth_repository.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -22,6 +26,61 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   bool obscurePassword = true;
   bool obscureConfirmPassword = true;
+
+  bool loading = false;
+
+  final authRepository = AuthRepository();
+
+
+  @override
+  void dispose() {
+    nameController.dispose();
+    emailController.dispose();
+    phoneController.dispose();
+    passwordController.dispose();
+    confirmPasswordController.dispose();
+    addressController.dispose();
+    super.dispose();
+  }
+
+
+  Future<void> register() async {
+
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() => loading = true);
+
+    try {
+
+      await authRepository.register(
+        fullName: nameController.text,
+        email: emailController.text,
+        phone: phoneController.text,
+        address: addressController.text,
+        password: passwordController.text,
+      );
+
+      if (!mounted) return;
+
+      showMessage(context, "Account created successfully");
+
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        AppRoutes.home,
+        (route) => false,
+      );
+
+    } on ApiException catch (e) {
+
+      if (mounted) showMessage(context, e.message);
+
+    } finally {
+
+      if (mounted) setState(() => loading = false);
+
+    }
+
+  }
 
 
   @override
@@ -267,32 +326,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
 
 
-                  onPressed:(){
-
-                    if(_formKey.currentState!.validate()){
+                  onPressed: loading ? null : register,
 
 
-                      ScaffoldMessenger.of(context)
-                      .showSnackBar(
+                  child:Text(
 
-                        const SnackBar(
-                          content:
-                          Text(
-                            "Account created successfully"
-                          ),
-                        )
-
-                      );
-
-
-                    }
-
-                  },
-
-
-                  child:const Text(
-
-                    "Create Account",
+                    loading ? "Creating account..." : "Create Account",
 
                     style:TextStyle(
 
